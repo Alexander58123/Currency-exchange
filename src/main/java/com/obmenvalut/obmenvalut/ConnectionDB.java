@@ -9,8 +9,8 @@ import java.sql.SQLException;
 public class ConnectionDB {
 
     public static void main(String[] args) throws SQLException {
-        insertValueUsers(5, "Олег", 21);
-        insertValueUsers(6, "Матвей", 17);
+        insertValueUsers(1, "Олег", 21);
+        insertValueUsers(2, "Матвей", 17);
     }
 
     private static void insertValueUsers(Integer id, String name, Integer age) throws SQLException {

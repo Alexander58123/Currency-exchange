@@ -1,18 +1,28 @@
 package com.obmenvalut.obmenvalut;
 
 import com.obmenvalut.obmenvalut.dao.CurrenciesDao;
+import com.obmenvalut.obmenvalut.dao.ExchangeRatesDao;
 import com.obmenvalut.obmenvalut.entity.Currencies;
+import com.obmenvalut.obmenvalut.entity.ExchangeRates;
 
 import java.util.List;
 
 public class ObmenValutRunner {
 
     public static void main(String[] args) {
-
+        exchangeGetAll();
 //        addCurrencies();
 //        selectAll();
-        findCode();
+//        findCode();
 
+    }
+
+    private static void exchangeGetAll() {
+        ExchangeRatesDao exchangeRatesDao = ExchangeRatesDao.getInstance();
+        List<ExchangeRates> listResult = exchangeRatesDao.findAll();
+        for (ExchangeRates exchangeRates : listResult) {
+            System.out.println(exchangeRates);
+        }
     }
 
     private static void findCode() {

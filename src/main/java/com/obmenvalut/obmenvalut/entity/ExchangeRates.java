@@ -4,11 +4,11 @@ import java.math.BigDecimal;
 
 public class ExchangeRates {
     private int id;
-    private int baseCurrencyId;
-    private int targetCurrencyId;
+    private Currencies baseCurrencyId;
+    private Currencies targetCurrencyId;
     private BigDecimal rate;
 
-    public ExchangeRates(int id, int baseCurrencyId, int targetCurrencyId, BigDecimal rate) {
+    public ExchangeRates(int id, Currencies baseCurrencyId, Currencies targetCurrencyId, BigDecimal rate) {
         this.id = id;
         this.baseCurrencyId = baseCurrencyId;
         this.targetCurrencyId = targetCurrencyId;
@@ -27,19 +27,19 @@ public class ExchangeRates {
         this.id = id;
     }
 
-    public int getBaseCurrencyId() {
+    public Currencies getBaseCurrencyId() {
         return baseCurrencyId;
     }
 
-    public void setBaseCurrencyId(int baseCurrencyId) {
+    public void setBaseCurrencyId(Currencies baseCurrencyId) {
         this.baseCurrencyId = baseCurrencyId;
     }
 
-    public int getTargetCurrencyId() {
+    public Currencies getTargetCurrencyId() {
         return targetCurrencyId;
     }
 
-    public void setTargetCurrencyId(int targetCurrencyId) {
+    public void setTargetCurrencyId(Currencies targetCurrencyId) {
         this.targetCurrencyId = targetCurrencyId;
     }
 

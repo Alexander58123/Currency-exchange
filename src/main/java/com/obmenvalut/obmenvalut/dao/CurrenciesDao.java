@@ -23,15 +23,25 @@ public class CurrenciesDao {
             INSERT INTO Currencies (Code, FullName, Sign)
             VALUES (?, ?, ?)
             """;
+
     private static final String FIND_BY_ALL = """
-            SELECT ID, Code, FullName, Sign from Currencies
+            SELECT ID, 
+                   Code, 
+                   FullName, 
+                   Sign 
+                   from Currencies
             """;
 
     private static final String FIND_BY_CODE = """
-            SELECT ID, Code, FullName, Sign from Currencies
+            SELECT ID, 
+                   Code, 
+                   FullName, 
+                   Sign 
+                   from Currencies
             WHERE Code = ?
             """;
 
+    // TODO обернуть что возвращаю Currencies в Optional
     public Currencies findByCode(String code) {
         Currencies currencies = null;
         try (Connection connection = ConnectionManager.openConnection();
@@ -39,7 +49,7 @@ public class CurrenciesDao {
             preparedStatement.setString(1, code);
             ResultSet resultSet = preparedStatement.executeQuery();
             if (resultSet.next()) {
-                currencies = createFromTable(resultSet);
+                currencies = buildCurrencies(resultSet);
             } else {
                 currencies = new Currencies();
             }
@@ -51,17 +61,17 @@ public class CurrenciesDao {
     }
 
     public List<Currencies> findAll() {
-        List<Currencies> listResult = new ArrayList<>();
         try (Connection connection = ConnectionManager.openConnection();
              PreparedStatement preparedStatement = connection.prepareStatement(FIND_BY_ALL);) {
             ResultSet resultSet = preparedStatement.executeQuery();
+            List<Currencies> listResult = new ArrayList<>();
             while (resultSet.next()) {
-                listResult.add(createFromTable(resultSet));
+                listResult.add(buildCurrencies(resultSet));
             }
+            return listResult;
         } catch (SQLException exception) {
             throw new RuntimeException(exception);
         }
-        return listResult;
     }
 
     public Currencies save(Currencies currencies) {
@@ -85,10 +95,9 @@ public class CurrenciesDao {
     }
 
     // собираем все столбцы в объект для SELECT запроса
-    private Currencies createFromTable(ResultSet resultSet) {
-        Currencies currencies = null;
+    private Currencies buildCurrencies(ResultSet resultSet) {
         try {
-            currencies = new Currencies(
+            return new Currencies(
                     resultSet.getInt("ID"),
                     resultSet.getString("Code"),
                     resultSet.getString("FullName"),
@@ -96,6 +105,5 @@ public class CurrenciesDao {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        return currencies;
     }
 }

@@ -4,12 +4,10 @@ import com.obmenvalut.obmenvalut.entity.Currencies;
 import com.obmenvalut.obmenvalut.entity.ExchangeRates;
 import com.obmenvalut.obmenvalut.util.ConnectionManager;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class ExchangeRatesDao {
 
@@ -41,6 +39,79 @@ public class ExchangeRatesDao {
             JOIN Currencies AS C2 on er.TargetCurrencyId = C2.ID
             """;
 
+    private static final String FINB_BY_ID = FIND_ALL_SQL +
+             """
+             WHERE er.ID = ?
+             """;
+
+    private static final String FIND_BY_CURRENCY_CODE_SQL = FIND_ALL_SQL +
+            """
+            WHERE C1.Code = ? AND C2.Code = ?
+            """;
+
+    private static final String SAVE_SQL = """
+            INSERT INTO ExchangeRates (BaseCurrencyId, TargetCurrencyId, Rate)
+            VALUES (
+                    (SElECT id from Currencies WHERE Code = ?), 
+                    (SELECT id from Currencies WHERE Code = ?), 
+                    ?)
+            """;
+
+    private static final String UPDATE_SQL = """
+            UPDATE ExchangeRates
+                    SET Rate = ?
+            WHERE ID = ?
+            """;
+
+    // Меняем на уровне объекта и отправляем в БД обновить
+    public boolean update(ExchangeRates exchangeRates) {
+        try (Connection connection = ConnectionManager.openConnection();
+        PreparedStatement preparedStatement = connection.prepareStatement(UPDATE_SQL)) {
+            preparedStatement.setBigDecimal(1, exchangeRates.getRate());
+            preparedStatement.setInt(2, exchangeRates.getId());
+            return preparedStatement.executeUpdate() > 0;
+        } catch (SQLException exception) {
+            throw new RuntimeException(exception);
+        }
+    }
+
+    // Добавление нового обменного курса
+    public ExchangeRates save(ExchangeRates exchangeRates) {
+        try (Connection connection = ConnectionManager.openConnection();
+             PreparedStatement preparedStatement = connection.prepareStatement(SAVE_SQL, Statement.RETURN_GENERATED_KEYS)) {
+            preparedStatement.setString(1, exchangeRates.getBaseCurrencyId().getCode());
+            preparedStatement.setString(2, exchangeRates.getTargetCurrencyId().getCode());
+            preparedStatement.setBigDecimal(3, exchangeRates.getRate());
+            preparedStatement.executeUpdate();
+
+            ResultSet generatedKeys = preparedStatement.getGeneratedKeys();
+            if (generatedKeys.next()) {
+                exchangeRates.setId(generatedKeys.getInt(1));
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return exchangeRates;
+    }
+
+    // получаем по id
+    public Optional<ExchangeRates> getById(int id) {
+        try (Connection connection = ConnectionManager.openConnection();
+        PreparedStatement preparedStatement = connection.prepareStatement(FINB_BY_ID)) {
+         preparedStatement.setInt(1, id);
+         ResultSet resultSet = preparedStatement.executeQuery();
+         if (resultSet.next()) {
+             return Optional.of(buldExchangeRates(resultSet));
+         } else {
+             return Optional.empty();
+         }
+        } catch (SQLException exception) {
+            throw new RuntimeException(exception);
+        }
+    }
+
+    // Получение списка всех обменных курсов
     public List<ExchangeRates> findAll() {
         List<ExchangeRates> result = new ArrayList<>();
         try (Connection connection = ConnectionManager.openConnection();
@@ -55,6 +126,25 @@ public class ExchangeRatesDao {
         }
     }
 
+    // Получение конкретного обменного курса (валютная пара)
+    public Optional<ExchangeRates> findByCurrencyCode(String baseCurrencyCode, String targetCurrencyCode) {
+        try (Connection connection = ConnectionManager.openConnection();
+             PreparedStatement preparedStatement = connection.prepareStatement(FIND_BY_CURRENCY_CODE_SQL)) {
+            preparedStatement.setString(1, baseCurrencyCode);
+            preparedStatement.setString(2, targetCurrencyCode);
+            ResultSet resultSet = preparedStatement.executeQuery();
+
+            if (resultSet.next()) {
+                return Optional.of(buldExchangeRates(resultSet));
+            } else {
+                return Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    // билд объекта ExchangeRates из ResultSet
     private ExchangeRates buldExchangeRates(ResultSet resultSet) {
         try {
             Currencies baseCurrencies = new Currencies(
@@ -71,13 +161,12 @@ public class ExchangeRatesDao {
                     resultSet.getString("target_currency_sign")
             );
 
-            ExchangeRates exchangeRates = new ExchangeRates(
+            return new ExchangeRates(
                     resultSet.getInt("ID"),
                     baseCurrencies,
                     targetCurrencies,
                     resultSet.getBigDecimal("Rate")
             );
-            return exchangeRates;
         } catch (SQLException exception) {
             throw new RuntimeException(exception);
         }

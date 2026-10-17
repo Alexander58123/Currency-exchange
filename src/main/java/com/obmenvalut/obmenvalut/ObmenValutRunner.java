@@ -12,13 +12,13 @@ import java.util.Optional;
 public class ObmenValutRunner {
 
     public static void main(String[] args) {
-        getExchange();
+//        getExchange();
 //        updateExchange();
 //        exchangeSave();
 //        exchangeGetCode();
 //        exchangeGetAll();
 //        addCurrencies();
-//        selectAll();
+        selectAll();
 //        findCode();
 
     }

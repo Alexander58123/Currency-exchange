@@ -1,5 +1,6 @@
 package com.obmenvalut.obmenvalut.servlets;
 
+import com.google.gson.Gson;
 import com.obmenvalut.obmenvalut.dao.CurrenciesDao;
 import com.obmenvalut.obmenvalut.entity.Currencies;
 import jakarta.servlet.ServletConfig;
@@ -26,11 +27,14 @@ public class CurrenciesServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        resp.setContentType("text/html");
+        resp.setContentType("application/json");
         resp.setCharacterEncoding(StandardCharsets.UTF_8.name());
         List<Currencies> list = currenciesDao.findAll();
+        Gson gson = new Gson();
         try (PrintWriter writer = resp.getWriter()) {
-            writer.write(list.toString());
+//            writer.write(list.toString());
+            String jsonResp = gson.toJson(list);
+            writer.write(jsonResp);
         }
     }
 

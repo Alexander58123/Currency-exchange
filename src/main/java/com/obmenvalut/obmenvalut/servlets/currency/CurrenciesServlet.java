@@ -1,4 +1,4 @@
-package com.obmenvalut.obmenvalut.servlets;
+package com.obmenvalut.obmenvalut.servlets.currency;
 
 import com.google.gson.Gson;
 import com.obmenvalut.obmenvalut.dao.CurrenciesDao;

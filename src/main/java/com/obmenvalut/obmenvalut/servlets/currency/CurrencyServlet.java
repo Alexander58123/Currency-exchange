@@ -1,7 +1,6 @@
-package com.obmenvalut.obmenvalut.servlets;
+package com.obmenvalut.obmenvalut.servlets.currency;
 
 import com.google.gson.Gson;
-import com.obmenvalut.obmenvalut.HelloServlet;
 import com.obmenvalut.obmenvalut.dao.CurrenciesDao;
 import com.obmenvalut.obmenvalut.entity.Currencies;
 import jakarta.servlet.ServletConfig;
@@ -13,7 +12,6 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.util.List;
 
 @WebServlet("/currency/*")
 public class CurrencyServlet extends HttpServlet {

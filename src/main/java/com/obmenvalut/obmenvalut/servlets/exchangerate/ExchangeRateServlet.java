@@ -21,8 +21,6 @@ public class ExchangeRateServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        resp.setContentType("application/json; charset=UTF-8");
-
         String pathInfo = req.getPathInfo();
         String strParameter = pathInfo.substring(pathInfo.indexOf("/") + 1);
         String[] twoСurrency = strParameter.split("(?<=\\G.{3})");
@@ -42,9 +40,6 @@ public class ExchangeRateServlet extends HttpServlet {
 
     @Override
     protected void doPatch(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        resp.setContentType("application/json; charset=UTF-8");
-
-        // вытаскиваем параметры
         String pathInfo = req.getPathInfo();
         String strParameter = pathInfo.substring(pathInfo.indexOf("/") + 1);
         String[] twoСurrency = strParameter.split("(?<=\\G.{3})");

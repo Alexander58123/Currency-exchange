@@ -24,7 +24,6 @@ public class ExchangeRatesServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        resp.setContentType("application/json; charset=UTF-8");
         List<ExchangeRates> list = exchangeRatesDao.findAll();
         Gson gson = new Gson();
         try (PrintWriter writer = resp.getWriter()) {
@@ -38,8 +37,6 @@ public class ExchangeRatesServlet extends HttpServlet {
         String parBase = req.getParameter("baseCurrencyCode");
         String parTarget = req.getParameter("targetCurrencyCode");
         String parRate = req.getParameter("rate");
-
-        resp.setContentType("application/json; charset=UTF-8");
 
         if (isBlank(parBase) || isBlank(parTarget) || isBlank(parRate)) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);

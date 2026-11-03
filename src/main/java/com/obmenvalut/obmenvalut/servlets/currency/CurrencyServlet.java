@@ -26,7 +26,6 @@ public class CurrencyServlet extends HttpServlet {
     @Override
     // TODO обработать ошибки, если не найдено в базе, либо больше 3 символов
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        resp.setContentType("application/json; charset=UTF-8");
         String pathInfo = req.getPathInfo();
         String currency = pathInfo.substring(pathInfo.indexOf("/") + 1);
 

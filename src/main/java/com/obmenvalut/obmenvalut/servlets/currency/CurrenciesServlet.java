@@ -45,8 +45,6 @@ public class CurrenciesServlet extends HttpServlet {
         String parName = req.getParameter("name");
         String parSign = req.getParameter("sign");
 
-        resp.setContentType("application/json; charset=UTF-8");
-
         try {
             if (isBlank(parCode) || isBlank(parName) || isBlank(parSign)) {
                 resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);

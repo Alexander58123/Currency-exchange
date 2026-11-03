@@ -25,11 +25,9 @@ public class ExchangeServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        resp.setContentType("application/json; charset=UTF-8");
         String parFrom = req.getParameter("from");
         String parTo = req.getParameter("to");
         String parAmount = req.getParameter("amount");
-        resp.setContentType("application/json; charset=UTF-8");
 
         try {
             List<ExchangeRates> listExchange = exchangeRatesDao.findAll();

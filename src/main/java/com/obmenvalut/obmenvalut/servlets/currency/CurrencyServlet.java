@@ -19,11 +19,6 @@ public class CurrencyServlet extends HttpServlet {
     private CurrenciesDao currenciesDao = CurrenciesDao.getInstance();
 
     @Override
-    public void init(ServletConfig config) throws ServletException {
-        super.init(config);
-    }
-
-    @Override
     // TODO обработать ошибки, если не найдено в базе, либо больше 3 символов
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String pathInfo = req.getPathInfo();
@@ -46,11 +41,6 @@ public class CurrencyServlet extends HttpServlet {
             assert writer != null;
             writer.close();
         }
-    }
-
-    @Override
-    public void destroy() {
-
     }
 
 }

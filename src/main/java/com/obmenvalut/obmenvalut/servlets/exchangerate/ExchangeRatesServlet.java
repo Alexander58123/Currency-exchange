@@ -72,5 +72,4 @@ public class ExchangeRatesServlet extends HttpServlet {
         return s == null || s.isBlank();
     }
 
-
 }

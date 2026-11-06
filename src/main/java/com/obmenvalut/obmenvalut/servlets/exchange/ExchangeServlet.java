@@ -3,7 +3,6 @@ package com.obmenvalut.obmenvalut.servlets.exchange;
 import com.google.gson.Gson;
 import com.obmenvalut.obmenvalut.dao.CurrenciesDao;
 import com.obmenvalut.obmenvalut.dao.ExchangeRatesDao;
-import com.obmenvalut.obmenvalut.dto.exchange.ExchangeResponseDto;
 import com.obmenvalut.obmenvalut.entity.Currencies;
 import com.obmenvalut.obmenvalut.entity.ExchangeRates;
 import jakarta.servlet.ServletException;
@@ -14,7 +13,6 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.math.BigDecimal;
 import java.util.List;
 
 @WebServlet("/exchange")
@@ -40,18 +38,19 @@ public class ExchangeServlet extends HttpServlet {
 
                     if (fromCurrencies.getCode().equalsIgnoreCase(parFrom) &&
                             toCurrencies.getCode().equalsIgnoreCase(parTo)) {
-                        ExchangeResponseDto exchangeResponseDto = new ExchangeResponseDto(
-                                fromCurrencies,
-                                toCurrencies,
-                                listExchange.get(i).getRate(),
-                                new BigDecimal(parAmount),
-                                listExchange.get(i).getRate().multiply(new BigDecimal(parAmount))
-                        );
+                        // TODO здесь неверный был ExchangeResponseDto, изменить затем
+//                        ExchangeResponseDto exchangeResponseDto = new ExchangeResponseDto(
+//                                fromCurrencies,
+//                                toCurrencies,
+//                                listExchange.get(i).getRate(),
+//                                new BigDecimal(parAmount),
+//                                listExchange.get(i).getRate().multiply(new BigDecimal(parAmount))
+//                        );
                         PrintWriter writer = null;
 
                         writer = resp.getWriter();
                         Gson gson = new Gson();
-                        String jsonResp = gson.toJson(exchangeResponseDto);
+                        String jsonResp = gson.toJson("");
                         writer.write(jsonResp);
                     }
                 }

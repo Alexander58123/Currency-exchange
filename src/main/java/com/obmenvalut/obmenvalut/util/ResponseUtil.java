@@ -2,6 +2,7 @@ package com.obmenvalut.obmenvalut.util;
 
 import com.google.gson.Gson;
 import com.obmenvalut.obmenvalut.dto.currency.CurrencyResponseDto;
+import com.obmenvalut.obmenvalut.dto.exchange.ExchangeRateResponseDto;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
@@ -22,9 +23,27 @@ public class ResponseUtil {
         writer.write(jsonResp);
     }
 
+    public static void responseListExchangeRate(List<ExchangeRateResponseDto> responseDtoList, HttpServletResponse resp)
+            throws IOException {
+        resp.setStatus(SC_OK);
+        Gson gson = new Gson();
+        PrintWriter writer = resp.getWriter();
+        String jsonResp = gson.toJson(responseDtoList);
+        writer.write(jsonResp);
+    }
+
     public static void responseCreate(CurrencyResponseDto currencyResponseDto, HttpServletResponse resp)
             throws IOException {
         resp.setStatus(SC_CREATED);
+        Gson gson = new Gson();
+        PrintWriter writer = resp.getWriter();
+        String jsonResp = gson.toJson(currencyResponseDto);
+        writer.write(jsonResp);
+    }
+
+    public static void responseOk(CurrencyResponseDto currencyResponseDto, HttpServletResponse resp)
+            throws IOException {
+        resp.setStatus(SC_OK);
         Gson gson = new Gson();
         PrintWriter writer = resp.getWriter();
         String jsonResp = gson.toJson(currencyResponseDto);

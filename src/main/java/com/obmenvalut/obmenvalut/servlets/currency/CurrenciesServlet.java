@@ -34,7 +34,6 @@ public class CurrenciesServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         List<CurrencyResponseDto> listCurrencyResponseDto = getListCurrencyResponseDto();
-
         ResponseUtil.responseList(listCurrencyResponseDto, resp);
     }
 
@@ -68,7 +67,6 @@ public class CurrenciesServlet extends HttpServlet {
 
         // ответ
         ResponseUtil.responseCreate(currencyResponseDto, resp);
-
     }
 
 }

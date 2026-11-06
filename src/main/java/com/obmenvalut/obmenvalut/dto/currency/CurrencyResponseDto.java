@@ -1,10 +1,10 @@
 package com.obmenvalut.obmenvalut.dto.currency;
 
 public class CurrencyResponseDto {
-    private int id;
-    private String code;
-    private String fullName;
-    private String sign;
+    private final int id;
+    private final String code;
+    private final String fullName;
+    private final String sign;
 
     public CurrencyResponseDto(int id, String code, String fullName, String sign) {
         this.id = id;

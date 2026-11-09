@@ -37,7 +37,7 @@ public class CurrenciesServlet extends HttpServlet {
         ResponseUtil.responseList(listCurrencyResponseDto, resp);
     }
 
-    private List<CurrencyResponseDto> getListCurrencyResponseDto() {
+    private List<CurrencyResponseDto> getListCurrencyResponseDto() throws RuntimeException {
         List<CurrencyResponseDto> responseDtoList = new ArrayList<>();
         List<Currencies> listCurrencies = currenciesDao.findAll();
         responseDtoList = listCurrencies

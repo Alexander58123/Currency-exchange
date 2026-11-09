@@ -2,9 +2,13 @@ package com.obmenvalut.obmenvalut.servlets.exchangerate;
 
 import com.google.gson.Gson;
 import com.obmenvalut.obmenvalut.dao.ExchangeRatesDao;
+import com.obmenvalut.obmenvalut.dto.exchange.ExchangeRateResponseDto;
 import com.obmenvalut.obmenvalut.entity.ExchangeRates;
+import com.obmenvalut.obmenvalut.mapper.exchangerate.ExchangeRateMapper;
+import com.obmenvalut.obmenvalut.util.ResponseUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,25 +22,39 @@ import java.math.BigDecimal;
 public class ExchangeRateServlet extends HttpServlet {
 
     private ExchangeRatesDao exchangeRatesDao = ExchangeRatesDao.getInstance();
+    private ExchangeRateMapper exchangeRateMapper = ExchangeRateMapper.getInstance();
+
+    // -------------------GET----------------------
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String pathInfo = req.getPathInfo();
-        String strParameter = pathInfo.substring(pathInfo.indexOf("/") + 1);
-        String[] twoСurrency = strParameter.split("(?<=\\G.{3})");
-
-        PrintWriter writer = null;
-        try {
-            writer = resp.getWriter();
-            ExchangeRates exchangeRates = exchangeRatesDao.findByCurrencyCode(twoСurrency[0], twoСurrency[1]).get();
-            Gson gson = new Gson();
-            String jsonResp = gson.toJson(exchangeRates);
-            writer.write(jsonResp);
-        } finally {
-            assert writer != null;
-            writer.close();
+        // проверка параметров
+        // TODO потом здесь кинем свое исключение
+        if (!checkPathParameters(req)) {
+            throw new RuntimeException();
         }
+
+        ExchangeRateResponseDto exchangeRateResponseDto = getExchangeRateResponseDto(req);
+        ResponseUtil.responseExchangeRateOk(exchangeRateResponseDto, resp);
     }
+
+    private ExchangeRateResponseDto getExchangeRateResponseDto(HttpServletRequest req) throws RuntimeException {
+        String pathInfo = req.getPathInfo();
+        String codeCurrencyes = pathInfo.substring(pathInfo.indexOf("/") + 1);
+        String[] twoСurrency = codeCurrencyes.split("(?<=\\G.{3})");
+        ExchangeRates exchangeRates = exchangeRatesDao.findByCurrencyCode(twoСurrency[0], twoСurrency[1]).get();
+        ExchangeRateResponseDto exchangeRateResponseDto = exchangeRateMapper.mapFrom(exchangeRates);
+        return exchangeRateResponseDto;
+    }
+
+    private boolean checkPathParameters(HttpServletRequest req) {
+        String pathInfo = req.getPathInfo();
+        String codeCurrencyes = pathInfo.substring(pathInfo.indexOf("/") + 1);
+        return (codeCurrencyes.length() == 6) ? true : false;
+    }
+
+
+    // -------------------PATCH----------------------
 
     @Override
     protected void doPatch(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {

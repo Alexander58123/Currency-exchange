@@ -4,11 +4,14 @@ import com.google.gson.Gson;
 import com.obmenvalut.obmenvalut.dao.CurrenciesDao;
 import com.obmenvalut.obmenvalut.dao.ExchangeRatesDao;
 import com.obmenvalut.obmenvalut.dto.currency.CurrencyResponseDto;
+import com.obmenvalut.obmenvalut.dto.exchange.ExchangeRateRequestDto;
 import com.obmenvalut.obmenvalut.dto.exchange.ExchangeRateResponseDto;
 import com.obmenvalut.obmenvalut.entity.Currencies;
 import com.obmenvalut.obmenvalut.entity.ExchangeRates;
 import com.obmenvalut.obmenvalut.mapper.exchangerate.ExchangeRateMapper;
+import com.obmenvalut.obmenvalut.mapper.exchangerate.ExchangeRateRequestMapper;
 import com.obmenvalut.obmenvalut.util.ResponseUtil;
+import com.obmenvalut.obmenvalut.validator.ExchangeRateRequestValidator;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -27,10 +30,14 @@ public class ExchangeRatesServlet extends HttpServlet {
     private CurrenciesDao currenciesDao = CurrenciesDao.getInstance();
     private ExchangeRatesDao exchangeRatesDao = ExchangeRatesDao.getInstance();
     private ExchangeRateMapper exchangeRateMapper = ExchangeRateMapper.getInstance();
+    private ExchangeRateRequestMapper exchangeRateRequestMapper = ExchangeRateRequestMapper.getInstance();
+    private ExchangeRateRequestValidator exchangeRateRequestValidator = ExchangeRateRequestValidator.getInstance();
+
+
+    //--------GET------------
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-
         List<ExchangeRateResponseDto> responseDtoList = getListExchangeRateResponseDto();
         ResponseUtil.responseListExchangeRate(responseDtoList, resp);
     }
@@ -44,44 +51,35 @@ public class ExchangeRatesServlet extends HttpServlet {
         return responseDtoList;
     }
 
+    //--------POST------------
+
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String parBase = req.getParameter("baseCurrencyCode");
-        String parTarget = req.getParameter("targetCurrencyCode");
-        String parRate = req.getParameter("rate");
+        ExchangeRateRequestDto exchangeRateRequestDto = new ExchangeRateRequestDto(
+                req.getParameter("baseCurrencyCode"),
+                req.getParameter("targetCurrencyCode"),
+                req.getParameter("rate")
+        );
 
-        if (isBlank(parBase) || isBlank(parTarget) || isBlank(parRate)) {
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Отсутствует нужное поле формы");
-            return;
+        // проверили полей запроса
+        exchangeRateRequestValidator.validate(exchangeRateRequestDto, resp);
+
+        // получаем и маппим (внутри маппера работа с БД !)
+        // TODO добавить проверки для маппера ниже
+        try {
+            ExchangeRates requestExchangeRates = exchangeRateRequestMapper.mapFrom(exchangeRateRequestDto);
+            // сохраняем в бд
+            ExchangeRates saveExchangeRates = exchangeRatesDao.save(requestExchangeRates);
+            // конвертим обратно в DTO для ответа
+            ExchangeRateResponseDto responseDto = exchangeRateMapper.mapFrom(saveExchangeRates);
+            // ответ
+            ResponseUtil.responseExchangeRateCreate(responseDto, resp);
+        } catch (RuntimeException e) {
+            throw new RuntimeException(e);
         }
 
-//        if (!isBlank(parCode)) {
-//            Currencies resCurrencies = currenciesDao.findByCode(parCode);
-//            if (resCurrencies != null && !isBlank(resCurrencies.getCode())) {
-//                resp.sendError(HttpServletResponse.SC_CONFLICT, "Код валюты уже существует");
-//                return;
-//            }
-//        }
-        Currencies baseCurrencies = currenciesDao.findByCode(parBase);
-        Currencies targetCurrencies = currenciesDao.findByCode(parTarget);
-        BigDecimal rate = BigDecimal.valueOf(Double.valueOf(parRate));
-        ExchangeRates newExchangeRates =
-                exchangeRatesDao.save(new ExchangeRates(baseCurrencies, targetCurrencies, rate));
 
-        // ответ
-        resp.setStatus(HttpServletResponse.SC_CREATED);
-        Gson gson = new Gson();
-        String jsonResp = gson.toJson(newExchangeRates);
 
-        try (PrintWriter writer = resp.getWriter()) {
-            writer.write(jsonResp);
-        }
-
-    }
-
-    private static boolean isBlank(String s) {
-        return s == null || s.isBlank();
     }
 
 }

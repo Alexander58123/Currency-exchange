@@ -59,5 +59,14 @@ public class ResponseUtil {
         writer.write(jsonResp);
     }
 
+    public static void responseExchangeRateCreate(ExchangeRateResponseDto exchangeRateResponseDto, HttpServletResponse resp)
+            throws IOException {
+        resp.setStatus(SC_CREATED);
+        Gson gson = new Gson();
+        PrintWriter writer = resp.getWriter();
+        String jsonResp = gson.toJson(exchangeRateResponseDto);
+        writer.write(jsonResp);
+    }
+
 
 }

@@ -31,6 +31,8 @@ public class CurrenciesServlet extends HttpServlet {
     private CurrencyRequestMapper currencyRequestMapper = CurrencyRequestMapper.getInstance();
     private CurrencyRequestValidator currencyRequestValidator = CurrencyRequestValidator.getInstance();
 
+    //--------GET------------
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         List<CurrencyResponseDto> listCurrencyResponseDto = getListCurrencyResponseDto();
@@ -47,6 +49,8 @@ public class CurrenciesServlet extends HttpServlet {
         return responseDtoList;
     }
 
+    //--------POST------------
+
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
 
@@ -59,8 +63,8 @@ public class CurrenciesServlet extends HttpServlet {
         currencyRequestValidator.validate(paramCurrencyRequestDto, resp);
 
         // проверяем есть ли такой в бд
-        Currencies newCurrencies = currenciesDao.findByCode(paramCurrencyRequestDto.getCode());
-        currencyRequestValidator.validateFind(currencyMapper.mapFrom(newCurrencies), resp);
+        Currencies findCurrencies = currenciesDao.findByCode(paramCurrencyRequestDto.getCode());
+        currencyRequestValidator.validateFind(currencyMapper.mapFrom(findCurrencies), resp);
         // сохраняем в бд
         Currencies savedCurrencies = currenciesDao.save(currencyRequestMapper.mapFrom(paramCurrencyRequestDto));
         CurrencyResponseDto currencyResponseDto = currencyMapper.mapFrom(savedCurrencies);

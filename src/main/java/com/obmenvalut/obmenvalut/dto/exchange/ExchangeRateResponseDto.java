@@ -1,16 +1,17 @@
 package com.obmenvalut.obmenvalut.dto.exchange;
 
+import com.obmenvalut.obmenvalut.dto.currency.CurrencyResponseDto;
 import com.obmenvalut.obmenvalut.entity.Currencies;
 
 import java.math.BigDecimal;
 
 public class ExchangeRateResponseDto {
     private int id;
-    private Currencies baseCurrencyId;
-    private Currencies targetCurrencyId;
+    private CurrencyResponseDto baseCurrencyId;
+    private CurrencyResponseDto targetCurrencyId;
     private BigDecimal rate;
 
-    public ExchangeRateResponseDto(int id, Currencies baseCurrencyId, Currencies targetCurrencyId, BigDecimal rate) {
+    public ExchangeRateResponseDto(int id, CurrencyResponseDto baseCurrencyId, CurrencyResponseDto targetCurrencyId, BigDecimal rate) {
         this.id = id;
         this.baseCurrencyId = baseCurrencyId;
         this.targetCurrencyId = targetCurrencyId;
@@ -21,11 +22,11 @@ public class ExchangeRateResponseDto {
         return id;
     }
 
-    public Currencies getBaseCurrencyId() {
+    public CurrencyResponseDto getBaseCurrencyId() {
         return baseCurrencyId;
     }
 
-    public Currencies getTargetCurrencyId() {
+    public CurrencyResponseDto getTargetCurrencyId() {
         return targetCurrencyId;
     }
 

@@ -5,17 +5,19 @@ package com.obmenvalut.obmenvalut.mapper.exchangerate;
 import com.obmenvalut.obmenvalut.dto.exchange.ExchangeRateResponseDto;
 import com.obmenvalut.obmenvalut.entity.ExchangeRates;
 import com.obmenvalut.obmenvalut.mapper.Mapper;
+import com.obmenvalut.obmenvalut.mapper.currency.CurrencyMapper;
 
 public class ExchangeRateMapper implements Mapper<ExchangeRates, ExchangeRateResponseDto> {
 
     private static ExchangeRateMapper INSTANCE = new ExchangeRateMapper();
+    private static CurrencyMapper currencyMapper = CurrencyMapper.getInstance();
 
     @Override
     public ExchangeRateResponseDto mapFrom(ExchangeRates exchangeRates) {
         return new ExchangeRateResponseDto(
                 exchangeRates.getId(),
-                exchangeRates.getBaseCurrencyId(),
-                exchangeRates.getTargetCurrencyId(),
+                currencyMapper.mapFrom(exchangeRates.getBaseCurrencyId()),
+                currencyMapper.mapFrom(exchangeRates.getTargetCurrencyId()),
                 exchangeRates.getRate()
         );
     }

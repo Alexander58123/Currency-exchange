@@ -1,8 +1,4 @@
-package com.obmenvalut.obmenvalut.dto.exchange;
-
-import com.obmenvalut.obmenvalut.entity.Currencies;
-
-import java.math.BigDecimal;
+package com.obmenvalut.obmenvalut.dto.exchangerate;
 
 public class ExchangeRateRequestDto {
     private String baseCurrencyId;

@@ -1,7 +1,6 @@
 package com.obmenvalut.obmenvalut.validator;
 
-import com.obmenvalut.obmenvalut.dto.currency.CurrencyRequestDto;
-import com.obmenvalut.obmenvalut.dto.exchange.ExchangeRateRequestDto;
+import com.obmenvalut.obmenvalut.dto.exchangerate.ExchangeRateRequestDto;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;

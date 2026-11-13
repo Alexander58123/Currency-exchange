@@ -2,7 +2,7 @@ package com.obmenvalut.obmenvalut.mapper.exchangerate;
 
 // из ExchangeRates в Dto
 
-import com.obmenvalut.obmenvalut.dto.exchange.ExchangeRateResponseDto;
+import com.obmenvalut.obmenvalut.dto.exchangerate.ExchangeRateResponseDto;
 import com.obmenvalut.obmenvalut.entity.ExchangeRates;
 import com.obmenvalut.obmenvalut.mapper.Mapper;
 import com.obmenvalut.obmenvalut.mapper.currency.CurrencyMapper;

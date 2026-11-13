@@ -1,12 +1,9 @@
 package com.obmenvalut.obmenvalut.servlets.exchangerate;
 
-import com.google.gson.Gson;
 import com.obmenvalut.obmenvalut.dao.CurrenciesDao;
 import com.obmenvalut.obmenvalut.dao.ExchangeRatesDao;
-import com.obmenvalut.obmenvalut.dto.currency.CurrencyResponseDto;
-import com.obmenvalut.obmenvalut.dto.exchange.ExchangeRateRequestDto;
-import com.obmenvalut.obmenvalut.dto.exchange.ExchangeRateResponseDto;
-import com.obmenvalut.obmenvalut.entity.Currencies;
+import com.obmenvalut.obmenvalut.dto.exchangerate.ExchangeRateRequestDto;
+import com.obmenvalut.obmenvalut.dto.exchangerate.ExchangeRateResponseDto;
 import com.obmenvalut.obmenvalut.entity.ExchangeRates;
 import com.obmenvalut.obmenvalut.mapper.exchangerate.ExchangeRateMapper;
 import com.obmenvalut.obmenvalut.mapper.exchangerate.ExchangeRateRequestMapper;
@@ -19,9 +16,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 
 @WebServlet("/exchangeRates")

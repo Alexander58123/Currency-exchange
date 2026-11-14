@@ -15,12 +15,18 @@ public class ObmenValutRunner {
 //        getExchange();
 //        updateExchange();
 //        exchangeSave();
-//        exchangeGetCode();
+        exchangeGetCode();
 //        exchangeGetAll();
 //        addCurrencies();
-        selectAll();
+//        selectAll();
 //        findCode();
 
+    }
+
+    private static void exchangeGetCode() {
+        ExchangeRatesDao exchangeRatesDao = ExchangeRatesDao.getInstance();
+        Optional<ExchangeRates> exchangeRates = exchangeRatesDao.findByCurrencyCode("USD", "RUB");
+        System.out.println(exchangeRates.get());
     }
 
     private static void getExchange() {
@@ -43,12 +49,6 @@ public class ObmenValutRunner {
         ExchangeRates exchangeRates =
                 new ExchangeRates(currenciesDao.findByCode("CZK"), currenciesDao.findByCode("INR"), BigDecimal.valueOf(4.33));
         System.out.println(exchangeRatesDao.save(exchangeRates));
-    }
-
-    private static void exchangeGetCode() {
-        ExchangeRatesDao exchangeRatesDao = ExchangeRatesDao.getInstance();
-        Optional<ExchangeRates> exchangeRates = exchangeRatesDao.findByCurrencyCode("USD", "RUB");
-        System.out.println(exchangeRates.get());
     }
 
     private static void exchangeGetAll() {

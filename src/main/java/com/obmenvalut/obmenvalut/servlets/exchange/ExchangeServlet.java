@@ -16,11 +16,14 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import javax.swing.text.html.Option;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 
 @WebServlet("/exchange")
 public class ExchangeServlet extends HttpServlet {
@@ -28,10 +31,10 @@ public class ExchangeServlet extends HttpServlet {
     private CurrenciesDao currenciesDao = CurrenciesDao.getInstance();
     private CurrencyMapper currencyMapper = CurrencyMapper.getInstance();
     private ExchangeRatesDao exchangeRatesDao = ExchangeRatesDao.getInstance();
-    private final String USD = "USD";
+    private final String USD_CURRENCY = "USD";
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException {
         ExcangeRequestDto parRequest = getParameters(req);
 
         try {
@@ -41,81 +44,95 @@ public class ExchangeServlet extends HttpServlet {
                 throw new RuntimeException();
             }
 
-            List<ExchangeRates> listExchange = exchangeRatesDao.findAll();
+            // 1. Получаем курс обмена
+            ExchangeRates exchangeRates = findExchangeRate(parRequest)
+                    .orElseThrow();
 
-            for (int i = 0; i < listExchange.size(); i++) {
-                CurrencyResponseDto fromCurrencies = currencyMapper.mapFrom(listExchange.get(i).getBaseCurrencyId());
-                CurrencyResponseDto toCurrencies = currencyMapper.mapFrom(listExchange.get(i).getTargetCurrencyId());
-
-                if (fromCurrencies.getCode().equalsIgnoreCase(parRequest.getFrom())) {
-                    // 1. Прямой курс (A -> B)
-                    if (toCurrencies.getCode().equalsIgnoreCase(parRequest.getTo())) {
-                        ExchangeResponseDto exchangeResponseDto = new ExchangeResponseDto(
-                                fromCurrencies,
-                                toCurrencies,
-                                listExchange.get(i).getRate(),
-                                new BigDecimal(parRequest.getAmount()),
-                                listExchange.get(i).getRate().multiply(new BigDecimal(parRequest.getAmount()))
-                        );
-                        ResponseUtil.responseExchangeOk(exchangeResponseDto, resp);
-                        return;
-                    }
-                    // 2. Обратный курс (А <- B)
-                } else if (fromCurrencies.getCode().equalsIgnoreCase(parRequest.getTo()) &&
-                        toCurrencies.getCode().equalsIgnoreCase(parRequest.getFrom())) {
-                    BigDecimal rate = BigDecimal.ONE.divide(listExchange.get(i).getRate(), 4,
-                            RoundingMode.HALF_UP);
-                    BigDecimal amount = new BigDecimal(parRequest.getAmount());
-                    BigDecimal convertedAmount = rate.multiply(amount);
-
-                    ExchangeResponseDto exchangeResponseDto = new ExchangeResponseDto(
-                            fromCurrencies,
-                            toCurrencies,
-                            rate,
-                            amount,
-                            convertedAmount);
-                    ResponseUtil.responseExchangeOk(exchangeResponseDto, resp);
-                    return;
-                }
-            }
-
-            // 3. Кросс-курс (USD-A и USD-B) -> AB
-            ExchangeRates crossOne = null;
-            ExchangeRates crossTwo = null;
-            for (int i = 0; i < listExchange.size(); i++) {
-                ExchangeRates currentExchangeRates = listExchange.get(i);
-
-                if (crossOne == null) {
-                    if (currentExchangeRates.getBaseCurrencyId().getCode().equalsIgnoreCase(USD) &&
-                            currentExchangeRates.getTargetCurrencyId().getCode().equalsIgnoreCase(parRequest.getFrom())) {
-                        crossOne = listExchange.get(i);
-                    }
-                }
-
-                if (crossTwo == null) {
-                    if (currentExchangeRates.getBaseCurrencyId().getCode().equalsIgnoreCase(USD) &&
-                            currentExchangeRates.getTargetCurrencyId().getCode().equalsIgnoreCase(parRequest.getTo())) {
-                        crossTwo = listExchange.get(i);
-                    }
-                }
-            }
-            BigDecimal amount = new BigDecimal(parRequest.getAmount());
-            BigDecimal crossA = crossOne.getRate();
-            BigDecimal crossB = crossTwo.getRate();
-            BigDecimal crossRate = crossB.divide(crossA, 4, RoundingMode.HALF_UP);
-            BigDecimal convertedAmount = crossRate.multiply(amount);
+            // TODO здесь кофликт для кросс курса / обратный неверно отображается
             ExchangeResponseDto exchangeResponseDto = new ExchangeResponseDto(
-                    currencyMapper.mapFrom(crossOne.getTargetCurrencyId()),
-                    currencyMapper.mapFrom(crossTwo.getTargetCurrencyId()),
-                    crossRate,
-                    amount,
-                    convertedAmount);
+                    currencyMapper.mapFrom(exchangeRates.getBaseCurrencyId()),
+                    currencyMapper.mapFrom(exchangeRates.getTargetCurrencyId()),
+                    exchangeRates.getRate(),
+                    new BigDecimal(parRequest.getAmount()),
+                    exchangeRates.getRate().multiply(new BigDecimal(parRequest.getAmount())));
+
             ResponseUtil.responseExchangeOk(exchangeResponseDto, resp);
-            System.out.println("отработал кросс-курс");
 
         } catch (RuntimeException exception) {
             exception.getMessage();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
+    }
+
+    // курс обмена (включает в себя 3 вида)
+    private Optional<ExchangeRates> findExchangeRate(ExcangeRequestDto request) {
+        Optional<ExchangeRates> directRate = findDirectRate(request);
+
+        if (directRate.isPresent()) {
+            return directRate;
+        }
+
+        Optional<ExchangeRates> reverseRate = findReverseRate(request);
+        if (reverseRate.isPresent()) {
+            return reverseRate;
+        }
+
+        return findCrossRate(request);
+    }
+
+    // поиск прямого курса
+    private Optional<ExchangeRates> findDirectRate(ExcangeRequestDto parRequest) {
+        Optional<ExchangeRates> result;
+        try {
+            result = exchangeRatesDao.findByCurrencyCode(parRequest.getFrom(), parRequest.getTo());
+            ExchangeRates exchangeRates = new ExchangeRates(
+                    result.get().getBaseCurrencyId(),
+                    result.get().getTargetCurrencyId(),
+                    result.get().getRate());
+            return Optional.of(exchangeRates);
+        } catch (Exception exception) {
+            return Optional.empty();
+        }
+    }
+
+    // обратный курс
+    // TODO нужно местами поменять Currency
+    private Optional<ExchangeRates> findReverseRate(ExcangeRequestDto parRequest) {
+        Optional<ExchangeRates> result = null;
+        try {
+            result = exchangeRatesDao.findByCurrencyCode(parRequest.getTo(), parRequest.getFrom());
+            result.get().setRate(BigDecimal.ONE.divide(result.get().getRate(), 4, RoundingMode.HALF_UP));
+        } catch (Exception exception) {
+            return Optional.empty();
+        }
+        return result;
+    }
+
+    // кросс-курс (USD мост)
+    private Optional<ExchangeRates> findCrossRate(ExcangeRequestDto parRequest) {
+        try {
+            Optional<ExchangeRates> usdFromRate = exchangeRatesDao.findByCurrencyCode(USD_CURRENCY, parRequest.getFrom());
+            Optional<ExchangeRates> usdToRate = exchangeRatesDao.findByCurrencyCode(USD_CURRENCY, parRequest.getTo());
+
+            ExchangeRates baseExchangeRate = usdFromRate.get();
+            ExchangeRates targetExchangeRate = usdToRate.get();
+
+            ExchangeRates exchangeRates = new ExchangeRates(
+                    baseExchangeRate.getTargetCurrencyId(),
+                    targetExchangeRate.getTargetCurrencyId(),
+                    calculateCrossRate(baseExchangeRate, targetExchangeRate));
+            return Optional.of(exchangeRates);
+        } catch (Exception exception) {
+            return Optional.empty();
+        }
+    }
+
+    private BigDecimal calculateCrossRate(ExchangeRates base, ExchangeRates target) {
+        BigDecimal rateA = base.getRate();
+        BigDecimal rateB = target.getRate();
+        BigDecimal crossRate = rateB.divide(rateA, 4, RoundingMode.HALF_UP);
+        return crossRate;
     }
 
     private static ExcangeRequestDto getParameters(HttpServletRequest req) {

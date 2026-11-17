@@ -16,8 +16,8 @@ public class ExchangeRateMapper implements Mapper<ExchangeRates, ExchangeRateRes
     public ExchangeRateResponseDto mapFrom(ExchangeRates exchangeRates) {
         return new ExchangeRateResponseDto(
                 exchangeRates.getId(),
-                currencyMapper.mapFrom(exchangeRates.getBaseCurrencyId()),
-                currencyMapper.mapFrom(exchangeRates.getTargetCurrencyId()),
+                exchangeRates.getBaseCurrencyId(),
+                exchangeRates.getTargetCurrencyId(),
                 exchangeRates.getRate()
         );
     }

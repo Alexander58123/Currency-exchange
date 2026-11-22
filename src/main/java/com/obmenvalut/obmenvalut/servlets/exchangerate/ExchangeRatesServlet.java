@@ -1,10 +1,12 @@
 package com.obmenvalut.obmenvalut.servlets.exchangerate;
 
+import com.obmenvalut.exeption.DaoException;
 import com.obmenvalut.obmenvalut.dao.CurrenciesDao;
 import com.obmenvalut.obmenvalut.dao.ExchangeRatesDao;
 import com.obmenvalut.obmenvalut.dto.exchangerate.ExchangeRateRequestDto;
 import com.obmenvalut.obmenvalut.dto.exchangerate.ExchangeRateResponseDto;
 import com.obmenvalut.obmenvalut.entity.ExchangeRates;
+import com.obmenvalut.obmenvalut.error.ResponseError;
 import com.obmenvalut.obmenvalut.mapper.exchangerate.ExchangeRateMapper;
 import com.obmenvalut.obmenvalut.mapper.exchangerate.ExchangeRateRequestMapper;
 import com.obmenvalut.obmenvalut.util.ResponseUtil;
@@ -18,10 +20,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 
+import static jakarta.servlet.http.HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+
 @WebServlet("/exchangeRates")
 public class ExchangeRatesServlet extends HttpServlet {
 
-    private CurrenciesDao currenciesDao = CurrenciesDao.getInstance();
     private ExchangeRatesDao exchangeRatesDao = ExchangeRatesDao.getInstance();
     private ExchangeRateMapper exchangeRateMapper = ExchangeRateMapper.getInstance();
     private ExchangeRateRequestMapper exchangeRateRequestMapper = ExchangeRateRequestMapper.getInstance();
@@ -31,12 +34,16 @@ public class ExchangeRatesServlet extends HttpServlet {
     //--------GET------------
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        List<ExchangeRateResponseDto> responseDtoList = getListExchangeRateResponseDto();
-        ResponseUtil.responseListExchangeRate(responseDtoList, resp);
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        try {
+            List<ExchangeRateResponseDto> responseDtoList = getListExchangeRateResponseDto();
+            ResponseUtil.responseListExchangeRate(responseDtoList, resp);
+        } catch (DaoException e) {
+            ResponseUtil.responseError(ResponseError.of(SC_INTERNAL_SERVER_ERROR, e.getMessage()), resp);
+        }
     }
 
-    private List<ExchangeRateResponseDto> getListExchangeRateResponseDto() {
+    private List<ExchangeRateResponseDto> getListExchangeRateResponseDto() throws DaoException {
         List<ExchangeRates> listExchangeRates = exchangeRatesDao.findAll();
         List<ExchangeRateResponseDto> responseDtoList = listExchangeRates
                 .stream()
@@ -48,7 +55,7 @@ public class ExchangeRatesServlet extends HttpServlet {
     //--------POST------------
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         ExchangeRateRequestDto exchangeRateRequestDto = new ExchangeRateRequestDto(
                 req.getParameter("baseCurrencyCode"),
                 req.getParameter("targetCurrencyCode"),
@@ -71,8 +78,6 @@ public class ExchangeRatesServlet extends HttpServlet {
         } catch (RuntimeException e) {
             throw new RuntimeException(e);
         }
-
-
 
     }
 

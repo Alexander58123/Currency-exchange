@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.obmenvalut.obmenvalut.dto.currency.CurrencyResponseDto;
 import com.obmenvalut.obmenvalut.dto.exchange.ExchangeResponseDto;
 import com.obmenvalut.obmenvalut.dto.exchangerate.ExchangeRateResponseDto;
+import com.obmenvalut.obmenvalut.error.ResponseError;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
@@ -13,7 +14,7 @@ import java.util.List;
 import static jakarta.servlet.http.HttpServletResponse.SC_CREATED;
 import static jakarta.servlet.http.HttpServletResponse.SC_OK;
 
-public class ResponseUtil {
+public final class ResponseUtil {
 
     public static void responseList(List<CurrencyResponseDto> responseDtoList, HttpServletResponse resp)
             throws IOException {
@@ -78,5 +79,12 @@ public class ResponseUtil {
         writer.write(jsonResp);
     }
 
+    public static void responseError(ResponseError responseError, HttpServletResponse resp) throws IOException {
+        Gson gson = new Gson();
+        PrintWriter writer = resp.getWriter();
+        resp.setStatus(responseError.getCode());
+        String jsonResp = gson.toJson(responseError.getMessage());
+        writer.write(jsonResp);
+    }
 
 }

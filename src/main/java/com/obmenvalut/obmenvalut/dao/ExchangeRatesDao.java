@@ -1,5 +1,7 @@
 package com.obmenvalut.obmenvalut.dao;
 
+import com.obmenvalut.exeption.DaoException;
+import com.obmenvalut.exeption.ValidationException;
 import com.obmenvalut.obmenvalut.entity.Currencies;
 import com.obmenvalut.obmenvalut.entity.ExchangeRates;
 import com.obmenvalut.obmenvalut.util.ConnectionManager;
@@ -8,6 +10,8 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+// по-умолчанию в методах в сигнатуре выбрасывается DaoException
 
 public class ExchangeRatesDao {
 
@@ -40,14 +44,14 @@ public class ExchangeRatesDao {
             """;
 
     private static final String FINB_BY_ID = FIND_ALL_SQL +
-             """
-             WHERE er.ID = ?
-             """;
+            """
+                    WHERE er.ID = ?
+                    """;
 
     private static final String FIND_BY_CURRENCY_CODE_SQL = FIND_ALL_SQL +
             """
-            WHERE C1.Code = ? AND C2.Code = ?
-            """;
+                    WHERE C1.Code = ? AND C2.Code = ?
+                    """;
 
     private static final String SAVE_SQL = """
             INSERT INTO ExchangeRates (BaseCurrencyId, TargetCurrencyId, Rate)
@@ -66,12 +70,12 @@ public class ExchangeRatesDao {
     // Меняем на уровне объекта и отправляем в БД обновить
     public boolean update(ExchangeRates exchangeRates) {
         try (Connection connection = ConnectionManager.openConnection();
-        PreparedStatement preparedStatement = connection.prepareStatement(UPDATE_SQL)) {
+             PreparedStatement preparedStatement = connection.prepareStatement(UPDATE_SQL)) {
             preparedStatement.setBigDecimal(1, exchangeRates.getRate());
             preparedStatement.setInt(2, exchangeRates.getId());
             return preparedStatement.executeUpdate() > 0;
-        } catch (SQLException exception) {
-            throw new RuntimeException(exception);
+        } catch (SQLException e) {
+            throw new DaoException(e);
         }
     }
 
@@ -90,7 +94,7 @@ public class ExchangeRatesDao {
             }
 
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DaoException(e);
         }
         return exchangeRates;
     }
@@ -98,16 +102,16 @@ public class ExchangeRatesDao {
     // получаем по id
     public Optional<ExchangeRates> getById(int id) {
         try (Connection connection = ConnectionManager.openConnection();
-        PreparedStatement preparedStatement = connection.prepareStatement(FINB_BY_ID)) {
-         preparedStatement.setInt(1, id);
-         ResultSet resultSet = preparedStatement.executeQuery();
-         if (resultSet.next()) {
-             return Optional.of(buldExchangeRates(resultSet));
-         } else {
-             return Optional.empty();
-         }
-        } catch (SQLException exception) {
-            throw new RuntimeException(exception);
+             PreparedStatement preparedStatement = connection.prepareStatement(FINB_BY_ID)) {
+            preparedStatement.setInt(1, id);
+            ResultSet resultSet = preparedStatement.executeQuery();
+            if (resultSet.next()) {
+                return Optional.of(buldExchangeRates(resultSet));
+            } else {
+                return Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DaoException(e);
         }
     }
 
@@ -122,7 +126,7 @@ public class ExchangeRatesDao {
             }
             return result;
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DaoException(e);
         }
     }
 
@@ -137,40 +141,35 @@ public class ExchangeRatesDao {
             if (resultSet.next()) {
                 return Optional.of(buldExchangeRates(resultSet));
             } else {
-                return Optional.empty();
+                throw  new ValidationException("Обменный курс для пары не найден");
             }
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DaoException(e);
         }
     }
 
     // билд объекта ExchangeRates из ResultSet
-    private ExchangeRates buldExchangeRates(ResultSet resultSet) {
-        try {
-            Currencies baseCurrencies = new Currencies(
-                    resultSet.getInt("base_currency_id"),
-                    resultSet.getString("base_currency_code"),
-                    resultSet.getString("base_currency_full_name"),
-                    resultSet.getString("base_currency_sign")
-            );
+    private ExchangeRates buldExchangeRates(ResultSet resultSet) throws SQLException {
+        Currencies baseCurrencies = new Currencies(
+                resultSet.getInt("base_currency_id"),
+                resultSet.getString("base_currency_code"),
+                resultSet.getString("base_currency_full_name"),
+                resultSet.getString("base_currency_sign")
+        );
 
-            Currencies targetCurrencies = new Currencies(
-                    resultSet.getInt("target_currency_id"),
-                    resultSet.getString("target_currency_code"),
-                    resultSet.getString("target_currency_full_name"),
-                    resultSet.getString("target_currency_sign")
-            );
+        Currencies targetCurrencies = new Currencies(
+                resultSet.getInt("target_currency_id"),
+                resultSet.getString("target_currency_code"),
+                resultSet.getString("target_currency_full_name"),
+                resultSet.getString("target_currency_sign")
+        );
 
-            return new ExchangeRates(
-                    resultSet.getInt("ID"),
-                    baseCurrencies,
-                    targetCurrencies,
-                    resultSet.getBigDecimal("Rate")
-            );
-        } catch (SQLException exception) {
-            throw new RuntimeException(exception);
-        }
-
+        return new ExchangeRates(
+                resultSet.getInt("ID"),
+                baseCurrencies,
+                targetCurrencies,
+                resultSet.getBigDecimal("Rate")
+        );
     }
 
 }

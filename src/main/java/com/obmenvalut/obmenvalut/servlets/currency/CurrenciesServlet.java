@@ -1,27 +1,27 @@
 package com.obmenvalut.obmenvalut.servlets.currency;
 
-import com.google.gson.Gson;
+import com.obmenvalut.exeption.DaoException;
+import com.obmenvalut.exeption.ValidationException;
 import com.obmenvalut.obmenvalut.dao.CurrenciesDao;
 import com.obmenvalut.obmenvalut.dto.currency.CurrencyRequestDto;
 import com.obmenvalut.obmenvalut.dto.currency.CurrencyResponseDto;
 import com.obmenvalut.obmenvalut.entity.Currencies;
+import com.obmenvalut.obmenvalut.error.ResponseError;
 import com.obmenvalut.obmenvalut.mapper.currency.CurrencyMapper;
 import com.obmenvalut.obmenvalut.mapper.currency.CurrencyRequestMapper;
 import com.obmenvalut.obmenvalut.util.ResponseUtil;
 import com.obmenvalut.obmenvalut.validator.CurrencyRequestValidator;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import static jakarta.servlet.http.HttpServletResponse.*;
+
+
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
-
-// TODO добавить (dto, валидацию, обработку ошибок, мапперы, валидация req и утилитный res)
-
 
 @WebServlet("/currencies")
 public class CurrenciesServlet extends HttpServlet {
@@ -29,23 +29,27 @@ public class CurrenciesServlet extends HttpServlet {
     private CurrenciesDao currenciesDao = CurrenciesDao.getInstance();
     private CurrencyMapper currencyMapper = CurrencyMapper.getInstance();
     private CurrencyRequestMapper currencyRequestMapper = CurrencyRequestMapper.getInstance();
-    private CurrencyRequestValidator currencyRequestValidator = CurrencyRequestValidator.getInstance();
+    private CurrencyRequestValidator validate = CurrencyRequestValidator.getInstance();
 
     //--------GET------------
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        List<CurrencyResponseDto> listCurrencyResponseDto = getListCurrencyResponseDto();
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        List<CurrencyResponseDto> listCurrencyResponseDto = getListCurrencyResponseDto(resp);
         ResponseUtil.responseList(listCurrencyResponseDto, resp);
     }
 
-    private List<CurrencyResponseDto> getListCurrencyResponseDto() throws RuntimeException {
+    private List<CurrencyResponseDto> getListCurrencyResponseDto(HttpServletResponse resp) throws IOException {
         List<CurrencyResponseDto> responseDtoList = new ArrayList<>();
-        List<Currencies> listCurrencies = currenciesDao.findAll();
-        responseDtoList = listCurrencies
-                .stream()
-                .map(elem -> currencyMapper.mapFrom(elem))
-                .toList();
+        try {
+            List<Currencies> listCurrencies = currenciesDao.findAll();
+            responseDtoList = listCurrencies
+                    .stream()
+                    .map(elem -> currencyMapper.mapFrom(elem))
+                    .toList();
+        } catch (DaoException e) {
+            ResponseUtil.responseError(ResponseError.of(SC_INTERNAL_SERVER_ERROR, e.getMessage()), resp);
+        }
         return responseDtoList;
     }
 
@@ -54,23 +58,43 @@ public class CurrenciesServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
 
-        CurrencyRequestDto paramCurrencyRequestDto = new CurrencyRequestDto(
+        CurrencyRequestDto paramRequest = new CurrencyRequestDto(
                 req.getParameter("name"),
                 req.getParameter("code"),
                 req.getParameter("sign")
         );
-        // проверили полей запроса
-        currencyRequestValidator.validate(paramCurrencyRequestDto, resp);
+        // проверили поля запроса
+        try {
+            validate.validate(paramRequest);
+        } catch (ValidationException e) {
+            ResponseUtil.responseError(ResponseError.of(SC_BAD_REQUEST, e.getMessage()), resp);
+            return;
+        } catch (DaoException e) {
+            ResponseUtil.responseError(ResponseError.of(SC_INTERNAL_SERVER_ERROR, e.getMessage()), resp);
+            return;
+        }
 
         // проверяем есть ли такой в бд
-        Currencies findCurrencies = currenciesDao.findByCode(paramCurrencyRequestDto.getCode());
-        currencyRequestValidator.validateFind(currencyMapper.mapFrom(findCurrencies), resp);
-        // сохраняем в бд
-        Currencies savedCurrencies = currenciesDao.save(currencyRequestMapper.mapFrom(paramCurrencyRequestDto));
-        CurrencyResponseDto currencyResponseDto = currencyMapper.mapFrom(savedCurrencies);
+        try {
+            Currencies findCurrencies = currenciesDao.findByCode(paramRequest.getCode());
+            validate.validateFind(currencyMapper.mapFrom(findCurrencies));
+        } catch (ValidationException e) {
+            ResponseUtil.responseError(ResponseError.of(SC_CONFLICT, e.getMessage()), resp);
+            return;
+        } catch (DaoException e) {
+            ResponseUtil.responseError(ResponseError.of(SC_INTERNAL_SERVER_ERROR, e.getMessage()), resp);
+            return;
+        }
 
-        // ответ
-        ResponseUtil.responseCreate(currencyResponseDto, resp);
+        // сохраняем в бд
+        try {
+            Currencies savedCurrencies = currenciesDao.save(currencyRequestMapper.mapFrom(paramRequest));
+            CurrencyResponseDto currencyResponseDto = currencyMapper.mapFrom(savedCurrencies);
+            ResponseUtil.responseCreate(currencyResponseDto, resp);
+        } catch (DaoException e) {
+            ResponseUtil.responseError(ResponseError.of(SC_INTERNAL_SERVER_ERROR, e.getMessage()), resp);
+        }
+
     }
 
 }

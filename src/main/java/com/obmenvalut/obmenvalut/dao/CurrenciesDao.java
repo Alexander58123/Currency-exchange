@@ -1,11 +1,14 @@
 package com.obmenvalut.obmenvalut.dao;
 
+import com.obmenvalut.exeption.DaoException;
 import com.obmenvalut.obmenvalut.entity.Currencies;
 import com.obmenvalut.obmenvalut.util.ConnectionManager;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+
+// по-умолчанию в методах в сигнатуре выбрасывается DaoException
 
 public class CurrenciesDao {
 
@@ -53,24 +56,23 @@ public class CurrenciesDao {
             } else {
                 currencies = new Currencies();
             }
-
+            return currencies;
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DaoException(e);
         }
-        return currencies;
     }
 
     public List<Currencies> findAll() {
         try (Connection connection = ConnectionManager.openConnection();
-             PreparedStatement preparedStatement = connection.prepareStatement(FIND_BY_ALL);) {
+             PreparedStatement preparedStatement = connection.prepareStatement(FIND_BY_ALL)) {
             ResultSet resultSet = preparedStatement.executeQuery();
             List<Currencies> listResult = new ArrayList<>();
             while (resultSet.next()) {
                 listResult.add(buildCurrencies(resultSet));
             }
             return listResult;
-        } catch (SQLException exception) {
-            throw new RuntimeException(exception);
+        } catch (SQLException e) {
+            throw new DaoException(e);
         }
     }
 
@@ -89,21 +91,17 @@ public class CurrenciesDao {
             }
 
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DaoException(e);
         }
         return currencies;
     }
 
     // собираем все столбцы в объект для SELECT запроса
-    private Currencies buildCurrencies(ResultSet resultSet) {
-        try {
-            return new Currencies(
-                    resultSet.getInt("ID"),
-                    resultSet.getString("Code"),
-                    resultSet.getString("FullName"),
-                    resultSet.getString("Sign"));
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
+    private Currencies buildCurrencies(ResultSet resultSet) throws SQLException {
+        return new Currencies(
+                resultSet.getInt("ID"),
+                resultSet.getString("Code"),
+                resultSet.getString("FullName"),
+                resultSet.getString("Sign"));
     }
 }

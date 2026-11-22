@@ -1,5 +1,7 @@
 package com.obmenvalut.obmenvalut.util;
 
+import com.obmenvalut.exeption.ConnectionManagerException;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
@@ -22,10 +24,16 @@ public final class PropertiesUtil {
 
     // считываем application.properties
     private static void loadProperties() {
-        try (InputStream inputStream = PropertiesUtil.class.getClassLoader().getResourceAsStream("application.properties")) {
+        InputStream inputStream = PropertiesUtil.class.getClassLoader().getResourceAsStream("application.properties");
+
+        if (inputStream == null) {
+            throw new IllegalStateException("Файл application.properties не найден в classpath!");
+        }
+
+        try {
             PROPERTIES.load(inputStream);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new ConnectionManagerException(e);
         }
 
     }

@@ -1,7 +1,9 @@
 package com.obmenvalut.obmenvalut.servlets.exchangerate;
 
 import com.obmenvalut.exeption.DaoException;
-import com.obmenvalut.obmenvalut.dao.CurrenciesDao;
+import com.obmenvalut.exeption.DublicateException;
+import com.obmenvalut.exeption.NullException;
+import com.obmenvalut.exeption.ValidationException;
 import com.obmenvalut.obmenvalut.dao.ExchangeRatesDao;
 import com.obmenvalut.obmenvalut.dto.exchangerate.ExchangeRateRequestDto;
 import com.obmenvalut.obmenvalut.dto.exchangerate.ExchangeRateResponseDto;
@@ -11,7 +13,6 @@ import com.obmenvalut.obmenvalut.mapper.exchangerate.ExchangeRateMapper;
 import com.obmenvalut.obmenvalut.mapper.exchangerate.ExchangeRateRequestMapper;
 import com.obmenvalut.obmenvalut.util.ResponseUtil;
 import com.obmenvalut.obmenvalut.validator.ExchangeRateRequestValidator;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,7 +21,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 
-import static jakarta.servlet.http.HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+import static jakarta.servlet.http.HttpServletResponse.*;
 
 @WebServlet("/exchangeRates")
 public class ExchangeRatesServlet extends HttpServlet {
@@ -28,7 +29,7 @@ public class ExchangeRatesServlet extends HttpServlet {
     private ExchangeRatesDao exchangeRatesDao = ExchangeRatesDao.getInstance();
     private ExchangeRateMapper exchangeRateMapper = ExchangeRateMapper.getInstance();
     private ExchangeRateRequestMapper exchangeRateRequestMapper = ExchangeRateRequestMapper.getInstance();
-    private ExchangeRateRequestValidator exchangeRateRequestValidator = ExchangeRateRequestValidator.getInstance();
+    private ExchangeRateRequestValidator validator = ExchangeRateRequestValidator.getInstance();
 
 
     //--------GET------------
@@ -56,27 +57,36 @@ public class ExchangeRatesServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        ExchangeRateRequestDto exchangeRateRequestDto = new ExchangeRateRequestDto(
-                req.getParameter("baseCurrencyCode"),
-                req.getParameter("targetCurrencyCode"),
-                req.getParameter("rate")
+        ExchangeRateRequestDto requestDto = new ExchangeRateRequestDto(
+                req.getParameter("baseCurrencyCode").trim(),
+                req.getParameter("targetCurrencyCode").trim(),
+                req.getParameter("rate").trim()
         );
 
-        // проверили полей запроса
-        exchangeRateRequestValidator.validate(exchangeRateRequestDto, resp);
-
-        // получаем и маппим (внутри маппера работа с БД !)
-        // TODO добавить проверки для маппера ниже
         try {
-            ExchangeRates requestExchangeRates = exchangeRateRequestMapper.mapFrom(exchangeRateRequestDto);
-            // сохраняем в бд
+            validator.validateFields(requestDto);
+            validator.validateCurrencyNull(requestDto);
+            validator.validateDublicate(requestDto);
+        } catch (ValidationException e) {
+            ResponseUtil.responseError(ResponseError.of(SC_BAD_REQUEST, e.getMessage()), resp);
+            return;
+        } catch (NullException e) {
+            ResponseUtil.responseError(ResponseError.of(SC_NOT_FOUND, e.getMessage()), resp);
+            return;
+        } catch (DublicateException e) {
+            ResponseUtil.responseError(ResponseError.of(SC_CONFLICT, e.getMessage()), resp);
+            return;
+        }
+
+        try {
+            ExchangeRates requestExchangeRates = exchangeRateRequestMapper.mapFrom(requestDto);
             ExchangeRates saveExchangeRates = exchangeRatesDao.save(requestExchangeRates);
-            // конвертим обратно в DTO для ответа
             ExchangeRateResponseDto responseDto = exchangeRateMapper.mapFrom(saveExchangeRates);
-            // ответ
             ResponseUtil.responseExchangeRateCreate(responseDto, resp);
-        } catch (RuntimeException e) {
-            throw new RuntimeException(e);
+        } catch (ValidationException e) {
+            ResponseUtil.responseError(ResponseError.of(SC_CONFLICT, e.getMessage()), resp);
+        } catch (DaoException e) {
+            ResponseUtil.responseError(ResponseError.of(SC_INTERNAL_SERVER_ERROR, e.getMessage()), resp);
         }
 
     }

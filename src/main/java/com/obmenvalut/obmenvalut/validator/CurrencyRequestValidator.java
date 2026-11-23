@@ -14,11 +14,13 @@ public class CurrencyRequestValidator {
     }
 
     public void validate(CurrencyRequestDto currencyRequestDto) throws ValidationException {
-        if (isBlank(currencyRequestDto.getCode())) {
+        if (currencyRequestDto.getCode().isBlank()) {
             throw new ValidationException("Отсутствует параметр: code");
-        } else if (isBlank(currencyRequestDto.getName())) {
+        }
+        if (currencyRequestDto.getName().isBlank()) {
             throw new ValidationException("Отсутствует параметр: name");
-        } else if (isBlank(currencyRequestDto.getSign())) {
+        }
+        if (currencyRequestDto.getSign().isBlank()) {
             throw new ValidationException("Отсутствует параметр: sign");
         }
     }
@@ -43,10 +45,6 @@ public class CurrencyRequestValidator {
         if (currencyResponseDto.getCode() == null) {
             throw new ValidationException("Указанная валюта не найдена");
         }
-    }
-
-    private static boolean isBlank(String str) {
-        return str.isBlank();
     }
 
     private CurrencyRequestValidator() {

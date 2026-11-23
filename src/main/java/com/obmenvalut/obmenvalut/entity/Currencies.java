@@ -64,6 +64,10 @@ public class Currencies {
                 ", sign='" + sign + '\'' +
                 '}';
     }
+
+    public boolean isEmpty() {
+        return code == null || fullName == null || sign == null;
+    }
 }
 
 

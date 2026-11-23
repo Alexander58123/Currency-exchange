@@ -6,6 +6,7 @@ TODO здедать проверки и прокинуть exeption
  */
 
 
+import com.obmenvalut.exeption.DaoException;
 import com.obmenvalut.obmenvalut.dao.CurrenciesDao;
 import com.obmenvalut.obmenvalut.dto.exchangerate.ExchangeRateRequestDto;
 import com.obmenvalut.obmenvalut.entity.ExchangeRates;
@@ -19,7 +20,7 @@ public class ExchangeRateRequestMapper implements Mapper<ExchangeRateRequestDto,
     private CurrenciesDao currenciesDao = CurrenciesDao.getInstance();
 
     @Override
-    public ExchangeRates mapFrom(ExchangeRateRequestDto exchangeRateRequestDto) throws RuntimeException {
+    public ExchangeRates mapFrom(ExchangeRateRequestDto exchangeRateRequestDto) throws DaoException {
         return new ExchangeRates(
                 currenciesDao.findByCode(exchangeRateRequestDto.getBaseCurrencyId()),
                 currenciesDao.findByCode(exchangeRateRequestDto.getTargetCurrencyId()),

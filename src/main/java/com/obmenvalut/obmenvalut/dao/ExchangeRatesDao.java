@@ -141,7 +141,7 @@ public class ExchangeRatesDao {
             if (resultSet.next()) {
                 return Optional.of(buldExchangeRates(resultSet));
             } else {
-                throw  new ValidationException("Обменный курс для пары не найден");
+                throw new ValidationException("Обменный курс для пары не найден");
             }
         } catch (SQLException e) {
             throw new DaoException(e);

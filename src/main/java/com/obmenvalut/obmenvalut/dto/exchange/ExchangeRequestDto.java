@@ -2,12 +2,12 @@ package com.obmenvalut.obmenvalut.dto.exchange;
 
 import java.util.Objects;
 
-public class ExcangeRequestDto {
+public class ExchangeRequestDto {
     private String from;
     private String to;
     private String amount;
 
-    public ExcangeRequestDto(String from, String to, String amount) {
+    public ExchangeRequestDto(String from, String to, String amount) {
         this.from = from;
         this.to = to;
         this.amount = amount;

@@ -1,8 +1,8 @@
 package com.obmenvalut.obmenvalut.service;
 
+import com.obmenvalut.exeption.ServiceException;
 import com.obmenvalut.obmenvalut.dao.ExchangeRatesDao;
-import com.obmenvalut.obmenvalut.dto.exchange.ExcangeRequestDto;
-import com.obmenvalut.obmenvalut.dto.exchange.ExchangeResponseDto;
+import com.obmenvalut.obmenvalut.dto.exchange.ExchangeRequestDto;
 import com.obmenvalut.obmenvalut.dto.exchangerate.ExchangeRateResponseDto;
 import com.obmenvalut.obmenvalut.entity.Currencies;
 import com.obmenvalut.obmenvalut.entity.ExchangeRates;
@@ -21,7 +21,7 @@ public class ExchangeService {
     private final String USD_CURRENCY = "USD";
 
     // курс обмена (включает в себя 3 вида)
-    public ExchangeRateResponseDto findExchangeRate(ExcangeRequestDto request) {
+    public ExchangeRateResponseDto findExchangeRate(ExchangeRequestDto request) throws ServiceException {
         ExchangeRateResponseDto exchangeRateResponseDto;
 
         Optional<ExchangeRates> directRate = findDirectRate(request);
@@ -36,12 +36,17 @@ public class ExchangeService {
             return exchangeRateResponseDto;
         }
 
-        exchangeRateResponseDto = exchangeRateMapper.mapFrom(findCrossRate(request).get());
-        return exchangeRateResponseDto;
+        Optional<ExchangeRates> crossRate = findCrossRate(request);
+        if (crossRate.isPresent()) {
+            exchangeRateResponseDto = exchangeRateMapper.mapFrom(findCrossRate(request).get());
+            return exchangeRateResponseDto;
+        } else {
+            throw new ServiceException("Обменный курс для пары не найден (по всем из трёх сценариев)");
+        }
     }
 
     // поиск прямого курса
-    private Optional<ExchangeRates> findDirectRate(ExcangeRequestDto parRequest) {
+    private Optional<ExchangeRates> findDirectRate(ExchangeRequestDto parRequest) {
         Optional<ExchangeRates> result;
         try {
             result = exchangeRatesDao.findByCurrencyCode(parRequest.getFrom(), parRequest.getTo());
@@ -56,8 +61,8 @@ public class ExchangeService {
     }
 
     // обратный курс
-    private Optional<ExchangeRates> findReverseRate(ExcangeRequestDto parRequest) {
-        Optional<ExchangeRates> result = null;
+    private Optional<ExchangeRates> findReverseRate(ExchangeRequestDto parRequest) {
+        Optional<ExchangeRates> result;
         try {
             result = exchangeRatesDao.findByCurrencyCode(parRequest.getTo(), parRequest.getFrom());
             result.get().setRate(BigDecimal.ONE.divide(result.get().getRate(), 4, RoundingMode.HALF_UP));
@@ -72,7 +77,7 @@ public class ExchangeService {
     }
 
     // кросс-курс (USD мост)
-    private Optional<ExchangeRates> findCrossRate(ExcangeRequestDto parRequest) {
+    private Optional<ExchangeRates> findCrossRate(ExchangeRequestDto parRequest) {
         try {
             Optional<ExchangeRates> usdFromRate = exchangeRatesDao.findByCurrencyCode(USD_CURRENCY, parRequest.getFrom());
             Optional<ExchangeRates> usdToRate = exchangeRatesDao.findByCurrencyCode(USD_CURRENCY, parRequest.getTo());

@@ -22,14 +22,15 @@ public class ExchangeServlet extends HttpServlet {
     private CurrencyMapper currencyMapper = CurrencyMapper.getInstance();
     private ExchangeService exchangeService = ExchangeService.getInstance();
 
+    //--------GET------------
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException {
         ExcangeRequestDto parRequest = getParameters(req);
 
         try {
             // проверка параметров
-            if (isBlank(parRequest.getFrom()) || isBlank(parRequest.getTo()) || isBlank(parRequest.getAmount())) {
-                // кидаем что ошибка в параметрах
+            if (parRequest.getFrom().isBlank() || parRequest.getTo().isBlank() || parRequest.getAmount().isBlank()) {
                 throw new RuntimeException();
             }
 
@@ -60,7 +61,4 @@ public class ExchangeServlet extends HttpServlet {
         );
     }
 
-    private static boolean isBlank(String s) {
-        return s.isBlank();
-    }
 }

@@ -12,7 +12,7 @@ import com.obmenvalut.obmenvalut.error.ResponseError;
 import com.obmenvalut.obmenvalut.mapper.exchangerate.ExchangeRateMapper;
 import com.obmenvalut.obmenvalut.mapper.exchangerate.ExchangeRateRequestMapper;
 import com.obmenvalut.obmenvalut.util.ResponseUtil;
-import com.obmenvalut.obmenvalut.validator.ExchangeRateRequestValidator;
+import com.obmenvalut.obmenvalut.validator.ExchangeRatesRequestValidator;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,7 +29,7 @@ public class ExchangeRatesServlet extends HttpServlet {
     private ExchangeRatesDao exchangeRatesDao = ExchangeRatesDao.getInstance();
     private ExchangeRateMapper exchangeRateMapper = ExchangeRateMapper.getInstance();
     private ExchangeRateRequestMapper exchangeRateRequestMapper = ExchangeRateRequestMapper.getInstance();
-    private ExchangeRateRequestValidator validator = ExchangeRateRequestValidator.getInstance();
+    private ExchangeRatesRequestValidator validator = ExchangeRatesRequestValidator.getInstance();
 
 
     //--------GET------------
